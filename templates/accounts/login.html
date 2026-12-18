@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}লগইন · Custom Jersey{% endblock %}
+{% block content %}
+  <section class="panel">
+    <h1>লগইন</h1>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      {% include "accounts/_form.html" %}
+      <button class="btn" type="submit">লগইন করুন</button>
+    </form>
+    <p class="alt-link"><a href="{% url 'accounts:password_reset' %}">পাসওয়ার্ড ভুলে গেছেন?</a></p>
+    <p class="alt-link">নতুন? <a href="{% url 'accounts:register' %}">অ্যাকাউন্ট খুলুন</a></p>
+  </section>
+{% endblock %}

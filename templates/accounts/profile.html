@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}আমার অ্যাকাউন্ট · Custom Jersey{% endblock %}
+{% block content %}
+  <section class="panel">
+    <h1>আমার অ্যাকাউন্ট</h1>
+    <dl class="details">
+      <dt>নাম</dt><dd>{{ user.first_name|default:"—" }}</dd>
+      <dt>ইমেইল</dt><dd>{{ user.email }}</dd>
+      {% for item in values %}
+        <dt>{{ item.field.label }}</dt><dd>{{ item.value|default:"—" }}</dd>
+      {% endfor %}
+    </dl>
+    <p>অর্ডার, সেভ করা ডিজাইন ও ঠিকানা পরের ধাপগুলোতে এখানে যুক্ত হবে।</p>
+  </section>
+{% endblock %}

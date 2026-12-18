@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}নিবন্ধন · Custom Jersey{% endblock %}
+{% block content %}
+  <section class="panel">
+    <h1>নতুন অ্যাকাউন্ট খুলুন</h1>
+    <p>অর্ডার করতে অ্যাকাউন্ট লাগবে। পণ্য দেখতে লগইন লাগে না।</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "accounts/_form.html" %}
+      <button class="btn" type="submit">অ্যাকাউন্ট খুলুন</button>
+    </form>
+    <p class="alt-link">আগেই অ্যাকাউন্ট আছে? <a href="{% url 'accounts:login' %}">লগইন করুন</a></p>
+  </section>
+{% endblock %}

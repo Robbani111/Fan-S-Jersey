@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Setup check · Custom Jersey{% endblock %}
+
+{% block content %}
+  <section class="hero">
+    <p class="eyebrow">custom-jersey</p>
+    <h1>The project is running.</h1>
+    <p class="lead">বাংলা লেখা ঠিকমতো দেখা যাচ্ছে।</p>
+    <p>
+      This page confirms Phase 2: Django is serving pages and Database is connected.
+      The shop homepage, products, and jersey designer arrive in the next phases.
+    </p>
+  </section>
+
+  <section class="status-card" aria-label="Database status">
+    <h2>Database</h2>
+    {% if database_ok %}
+      <p class="status ok">Database is connected.</p>
+      <p>Server version: {{ database_version }}</p>
+    {% else %}
+      <p class="status bad">Database is not connected.</p>
+      {% if database_error %}
+        <p class="error-text">{{ database_error }}</p>
+      {% endif %}
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>Locked order rule</h2>
+    <p>
+      Every player in an order gets a separate name, jersey number, and size.
+      A customer can still apply one team name and one shared design to the whole order.
+    </p>
+  </section>
+{% endblock %}
