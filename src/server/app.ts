@@ -79,6 +79,8 @@ export function createApp() {
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
+      handler: 'v2-lazy',
+      nodeVersion: process.version,
       envConfigured: {
         sqlHost: Boolean(process.env['SQL_HOST']?.trim()),
         sqlUser: Boolean(process.env['SQL_USER']?.trim()),
