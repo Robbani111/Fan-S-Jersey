@@ -1,0 +1,50 @@
+{% load static %}
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ settings.brand_name|default:"JerseyCraft BD" }}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">JerseyCraft</a>
+    <nav class="nav">
+      <a href="#designs">ডিজাইন</a>
+      <a href="#customize">কাস্টমাইজার</a>
+      <a href="/admin/">এডমিন প্যানেল</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>আপনার দলের জন্য প্রিমিয়াম কাস্টম জার্সি</h1>
+      <p>সর্বনিম্ন অর্ডার: <strong id="moq-value">{{ settings.min_order_quantity|default:10 }}</strong> পিস · বিকাশ, নগদ, ডাচ-বাংলা বা পেমেন্ট ছাড়াই অর্ডার করুন।</p>
+    </section>
+
+    <section id="designs" class="grid">
+      {% for product in products %}
+      <article class="card">
+        <h3>{{ product.name_bn }}</h3>
+        <p>{{ product.description_bn }}</p>
+        <div class="price">৳{{ product.base_price }}</div>
+      </article>
+      {% endfor %}
+    </section>
+
+    <section id="customize" class="card">
+      <h2>দ্রুত পরিমাণ ও MOQ হিসাব</h2>
+      <div class="sizes">
+        <label>S <input type="number" class="qty-input" value="1" min="0"></label>
+        <label>M <input type="number" class="qty-input" value="3" min="0"></label>
+        <label>L <input type="number" class="qty-input" value="4" min="0"></label>
+        <label>XL <input type="number" class="qty-input" value="2" min="0"></label>
+      </div>
+      <p id="moq-status">মোট: 10 পিস</p>
+    </section>
+  </main>
+
+  <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

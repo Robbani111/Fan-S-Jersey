@@ -1,0 +1,6 @@
+{
+  "name": "JerseyCraft BD — কাস্টম জার্সি স্টুডিও",
+  "description": "কাস্টমাইজড ফুটবল, ক্রিকেট ও ই-স্পোর্টস জার্সি ডিজাইন, অর্ডার, বিকাশ/নগদ/ডাচ-বাংলা পেমেন্ট ও এডমিন ম্যানেজমেন্ট প্ল্যাটফর্ম।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
