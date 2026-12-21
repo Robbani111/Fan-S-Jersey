@@ -450,11 +450,8 @@ async function sendOtpEmail(email, otp, brandName = "JerseyCraft BD") {
 }
 
 // src/middleware/auth.ts
+import crypto2 from "node:crypto";
 import { eq } from "drizzle-orm";
-
-// src/lib/firebase-admin.ts
-import { initializeApp, getApps, getApp } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
 
 // firebase-applet-config.json
 var firebase_applet_config_default = {
@@ -469,13 +466,92 @@ var firebase_applet_config_default = {
   recaptchaSiteKey: ""
 };
 
-// src/lib/firebase-admin.ts
-var adminApp = getApps().length ? getApp() : initializeApp({
-  projectId: firebase_applet_config_default.projectId
-});
-var adminAuth = getAuth(adminApp);
-
 // src/middleware/auth.ts
+var cachedCerts = null;
+async function getGooglePublicCerts() {
+  if (cachedCerts && Date.now() < cachedCerts.expiresAt) {
+    return cachedCerts.certs;
+  }
+  const resp = await fetch(
+    "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com"
+  );
+  if (!resp.ok) {
+    throw new Error("Failed to fetch Google public certificates");
+  }
+  const cacheControl = resp.headers.get("cache-control") || "";
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+  const ttlMs = maxAgeMatch ? Number(maxAgeMatch[1]) * 1e3 : 36e5;
+  const certs = await resp.json();
+  cachedCerts = { certs, expiresAt: Date.now() + ttlMs };
+  return certs;
+}
+async function verifyFirebaseIdTokenWithCrypto(token) {
+  const parts = token.split(".");
+  if (parts.length !== 3) {
+    throw new Error("Invalid JWT format");
+  }
+  const [headerB64, payloadB64, signatureB64] = parts;
+  const header = JSON.parse(Buffer.from(headerB64, "base64url").toString("utf8"));
+  if (header.alg !== "RS256" || !header.kid) {
+    throw new Error("Invalid JWT header");
+  }
+  const certs = await getGooglePublicCerts();
+  const cert = certs[header.kid];
+  if (!cert) {
+    throw new Error("Unknown JWT signing key");
+  }
+  const verifier = crypto2.createVerify("RSA-SHA256");
+  verifier.update(`${headerB64}.${payloadB64}`);
+  verifier.end();
+  const isValidSig = verifier.verify(cert, Buffer.from(signatureB64, "base64url"));
+  if (!isValidSig) {
+    throw new Error("Invalid JWT signature");
+  }
+  const payload = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8"));
+  const now = Math.floor(Date.now() / 1e3);
+  const projectId = firebase_applet_config_default.projectId;
+  if (payload.iss !== `https://securetoken.google.com/${projectId}` || payload.aud !== projectId || !payload.sub || typeof payload.exp !== "number" || payload.exp <= now || typeof payload.iat !== "number" || payload.iat > now + 300) {
+    throw new Error("Invalid JWT claims");
+  }
+  return {
+    uid: payload.sub,
+    email: payload.email,
+    email_verified: payload.email_verified,
+    name: payload.name
+  };
+}
+async function verifyFirebaseIdToken(token) {
+  if (process.env["VERCEL"]) {
+    return verifyFirebaseIdTokenWithCrypto(token);
+  }
+  try {
+    const appPkg = "firebase-admin/app";
+    const authPkg = "firebase-admin/auth";
+    const { initializeApp, getApps, getApp } = await import(
+      /* @vite-ignore */
+      appPkg
+    );
+    const { getAuth } = await import(
+      /* @vite-ignore */
+      authPkg
+    );
+    const adminApp = getApps().length ? getApp() : initializeApp({ projectId: firebase_applet_config_default.projectId });
+    const decoded = await getAuth(adminApp).verifyIdToken(token);
+    return {
+      uid: decoded.uid,
+      email: decoded.email,
+      email_verified: decoded.email_verified,
+      name: decoded.name
+    };
+  } catch (err) {
+    const code = err && typeof err === "object" && "code" in err ? String(err.code) : "";
+    const msg = err instanceof Error ? err.message : "";
+    if (code === "ERR_REQUIRE_ESM" || msg.includes("ERR_REQUIRE_ESM") || msg.includes("require() of ES Module")) {
+      return verifyFirebaseIdTokenWithCrypto(token);
+    }
+    throw err;
+  }
+}
 var requireCustomerAuth = async (req, res, next) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -510,7 +586,7 @@ var requireCustomerAuth = async (req, res, next) => {
     }
   }
   try {
-    const decoded = await adminAuth.verifyIdToken(token);
+    const decoded = await verifyFirebaseIdToken(token);
     const email = (decoded.email ?? "").trim().toLowerCase();
     if (!email) {
       res.status(401).json({ error: "\u0985\u09AC\u09C8\u09A7 \u0997\u09C1\u0997\u09B2 \u0985\u09CD\u09AF\u09BE\u0995\u09BE\u0989\u09A8\u09CD\u099F\u0964" });

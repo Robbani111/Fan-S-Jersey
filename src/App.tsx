@@ -103,7 +103,10 @@ export default function App() {
         );
       }
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'ডাটা লোড করা যায়নি।');
+      if (!res.ok) {
+        const extra = [data.code, data.detail].filter(Boolean).join(' · ');
+        throw new Error(`${data.error || 'ডাটা লোড করা যায়নি।'}${extra ? ` (${extra})` : ''}`);
+      }
       setSettings(data.settings || DEFAULT_SETTINGS);
       setProducts(data.products || []);
       setRegistrationFields(data.registrationFields || []);
